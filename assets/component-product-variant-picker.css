@@ -73,6 +73,7 @@ variant-selects {
   transition: border var(--duration-short) ease;
   cursor: pointer;
   position: relative;
+  width: calc(100%/3.5);
 }
 
 .product-form__input--pill input[type='radio'] + label:before {
@@ -88,13 +89,14 @@ variant-selects {
     var(--variant-pills-shadow-blur-radius) rgba(var(--color-shadow), var(--variant-pills-shadow-opacity));
 }
 
-.product-form__input--pill input[type='radio'] + label:hover {
+/* .product-form__input--pill input[type='radio'] + label:hover {
   border-color: rgb(var(--color-foreground));
-}
+} */
 
 .product-form__input--pill input[type='radio']:checked + label {
-  background-color: rgb(var(--color-foreground));
-  color: rgb(var(--color-background));
+  background-color: #fff;
+  color: rgba(18, 18, 18, 1);
+  border: 1px solid #000;
 }
 
 @media screen and (forced-colors: active) {

@@ -1,0 +1,34 @@
+.product__info-wrapper .product__title>h1 {
+    font-family: 'Miller Banner';
+    font-weight: 400;
+    font-size: 28px;
+}
+
+.product__info-wrapper .price-item {
+    font-family: 'Brandon Grotesque';
+    font-weight: 700;
+    font-style: normal;
+}
+
+.product__info-wrapper .form__label {
+    font-family: 'Brandon Grotesque';
+    font-weight: 450;
+    font-style: normal;
+    text-transform: uppercase;
+    font-size: 10px;
+}
+
+.custom-additional-text {
+    margin: -20px 0 30px!important;
+    font-size: 13px;
+}
+
+.custom-additional-text p {
+    margin-top: 0;
+    color: rgba(18, 18, 18, 0.75);
+    font-weight: 500;
+}
+
+.custom-additional-text p > a {
+    color: rgba(18, 18, 18, 0.75);
+}

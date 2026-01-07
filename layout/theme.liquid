@@ -248,6 +248,36 @@
         font-weight: var(--font-body-weight);
       }
 
+      @font-face {
+        font-family: 'Miller Banner';
+        src: url('{{ "Miller-Banner-Light.ttf" | asset_url }}') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+      }
+
+      @font-face {
+        font-family: 'Brandon Grotesque';
+        src: url('{{ "HvDTrial_Brandon_Grotesque_bold-BF64a625c9151d5.otf" | asset_url }}') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+      }
+
+      @font-face {
+        font-family: 'Brandon Grotesque';
+        src: url('{{ "HvDTrial_Brandon_Grotesque_medium-BF64a625c84a521.otf" | asset_url }}') format('woff2');
+        font-weight: 450;
+        font-style: normal;
+      }
+
+      @font-face {
+        font-family: 'Open Sans';
+        src: url('{{ "OpenSans_Condensed-Light.ttf" | asset_url }}') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+      }
+
+
+
       @media screen and (min-width: 750px) {
         body {
           font-size: 1.6rem;
@@ -257,6 +287,7 @@
 
     {{ 'base.css' | asset_url | stylesheet_tag }}
     <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{{ 'theme.css' | asset_url }}" media="print" onload="this.media='all'">
 
     {%- if settings.cart_type == 'drawer' -%}
       {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}
