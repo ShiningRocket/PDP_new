@@ -1,34 +1,186 @@
 .product__info-wrapper .product__title>h1 {
-    font-family: 'Miller Banner';
-    font-weight: 400;
-    font-size: 28px;
+  font-family: 'Miller Banner';
+  font-weight: 400;
+  font-size: 28px;
 }
 
 .product__info-wrapper .price-item {
-    font-family: 'Brandon Grotesque';
-    font-weight: 700;
-    font-style: normal;
+  font-family: 'Brandon Grotesque';
+  font-weight: 700;
+  font-style: normal;
 }
 
 .product__info-wrapper .form__label {
-    font-family: 'Brandon Grotesque';
-    font-weight: 450;
-    font-style: normal;
-    text-transform: uppercase;
-    font-size: 10px;
+  font-family: 'Brandon Grotesque';
+  font-weight: 450;
+  font-style: normal;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.custom_quantity__label {
+  display: none;
 }
 
 .custom-additional-text {
-    margin: -20px 0 30px!important;
-    font-size: 13px;
+  margin: -20px 0 30px !important;
+  font-size: 13px;
 }
 
 .custom-additional-text p {
-    margin-top: 0;
-    color: rgba(18, 18, 18, 0.75);
-    font-weight: 500;
+  margin-top: 0;
+  color: rgba(18, 18, 18, 0.75);
+  font-weight: 500;
 }
 
-.custom-additional-text p > a {
-    color: rgba(18, 18, 18, 0.75);
+.custom-additional-text p>a {
+  color: rgba(18, 18, 18, 0.75);
+}
+
+.grid-flex {
+  align-items: center;
+}
+
+.custom__product__info__form {
+  max-width: 44rem;
+  background: #f6f6f6;
+}
+
+.custom_style_slider-container {
+  position: relative;
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.custom_style_slider-wrapper {
+  display: flex;
+  transition: transform 0.3s ease-in-out;
+  padding: 10px 0;
+}
+
+.custom_style_slide {
+  flex: 0 0 33.3%;
+  min-width: 33.3%;
+  background: white;
+  padding: 0px;
+}
+
+.custom_style_slide-content {
+  display: grid;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+
+.custom_style_slide_item-media img {
+  width: 100%;
+}
+
+.custom_style_item-title {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.4;
+  flex: 1;
+  text-align: center;
+  padding-inline: 5px;
+}
+
+.custom_style_item-price {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 10px;
+}
+
+.custom_style_item-compare-price {
+  font-size: 14px;
+  color: #999;
+  text-decoration: line-through;
+  margin-left: 5px;
+}
+
+.custom_style_slider-btn {
+  position: absolute;
+  top: 40%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 1px solid #e0e0e000;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.custom_style_slider-btn svg {
+  width: 20px;
+  height: 20px;
+  color: #333;
+}
+
+.custom_style_prev-btn {
+  left: 0px;
+}
+
+.custom_style_next-btn {
+  right: 0px;
+}
+
+.custom_style_slider-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .custom_style_slide {
+    flex: 0 0 calc(100% - 20px);
+    min-width: calc(100% - 20px);
+  }
+
+  .custom_style_prev-btn {
+    left: 10px;
+  }
+
+  .custom_style_next-btn {
+    right: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .custom_style_slide-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .custom_style_item-price {
+    align-self: flex-end;
+  }
+}
+
+.custom__quantity__form {
+  position: relative;
+}
+
+.custom__quantity__low__button, .custom__quantity__rise__button {
+  position: absolute;
+  right: -5px;
+}
+
+
+.custom__quantity__rise__button {
+  top: 0;
+}
+
+.custom__quantity__low__button {
+  bottom: 0;
 }

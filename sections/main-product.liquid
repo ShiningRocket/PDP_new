@@ -140,12 +140,13 @@
                     {{ form | payment_terms }}
                   {%- endform -%}
                 </div>
-                {%- if section.settings.additional_text != blank -%}
+              {% when block.type == "additional_text" %}
+                {%- if block.settings.additional_text != blank -%}
                   <div class="custom-additional-text">
-                    {{ section.settings.additional_text }}
+                    {{ block.settings.additional_text }}
                   </div>
                 {%- endif -%}
-                {%- when 'inventory' -%}
+              {%- when 'inventory' -%}
                 <p
                   class="product__inventory{% if block.settings.text_style == 'uppercase' %} caption-with-letter-spacing{% elsif block.settings.text_style == 'subtitle' %} subtitle{% endif %}{% if product.selected_or_first_available_variant.inventory_management != 'shopify' %} visibility-hidden{% endif %}"
                   {{ block.shopify_attributes }}
@@ -232,233 +233,6 @@
                     </div>
                   </details>
                 </div>
-              {%- when 'quantity_selector' -%}
-                <div
-                  id="Quantity-Form-{{ section.id }}"
-                  class="product-form__input product-form__quantity{% if settings.inputs_shadow_vertical_offset != 0 and settings.inputs_shadow_vertical_offset < 0 %} product-form__quantity-top{% endif %}"
-                  {{ block.shopify_attributes }}
-                >
-                  {% comment %} TODO: enable theme-check once `item_count_for_variant` is accepted as valid filter {% endcomment %}
-                  {% # theme-check-disable %}
-                  {%- assign cart_qty = cart
-                    | item_count_for_variant: product.selected_or_first_available_variant.id
-                  -%}
-                  {% # theme-check-enable %}
-                  <span class="visually-hidden" id="quantity-label-{{ section.id }}">
-                    {%- if cart_qty > 0 -%}
-                      {{- 'products.product.quantity.in_cart_aria_label' | t: quantity: cart_qty -}}
-                    {%- else -%}
-                      {{- 'products.product.quantity.label' | t -}}
-                    {%- endif -%}
-                  </span>
-                  <label
-                    class="quantity__label form__label"
-                    for="Quantity-{{ section.id }}"
-                    aria-labelledby="quantity-label-{{ section.id }}"
-                  >
-                    <span aria-hidden="true">{{ 'products.product.quantity.label' | t }}</span>
-                    <span class="quantity__rules-cart{% if cart_qty == 0 %} hidden{% endif %}" aria-hidden="true">
-                      {%- render 'loading-spinner' -%}
-                      <span
-                        >(
-                        {{- 'products.product.quantity.in_cart_html' | t: quantity: cart_qty -}}
-                        )</span
-                      >
-                    </span>
-                  </label>
-                  <div class="price-per-item__container">
-                    <quantity-input class="quantity" data-url="{{ product.url }}" data-section="{{ section.id }}">
-                      <button class="quantity__button" name="minus" type="button">
-                        <span class="visually-hidden">
-                          {{- 'products.product.quantity.decrease' | t: product: product.title | escape -}}
-                        </span>
-                        <span class="svg-wrapper">
-                          {{- 'icon-minus.svg' | inline_asset_content -}}
-                        </span>
-                      </button>
-                      <input
-                        class="quantity__input"
-                        type="number"
-                        name="quantity"
-                        id="Quantity-{{ section.id }}"
-                        data-cart-quantity="{{ cart_qty }}"
-                        data-min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
-                        min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
-                        {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                          data-max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                          max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                        {% endif %}
-                        step="{{ product.selected_or_first_available_variant.quantity_rule.increment }}"
-                        value="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
-                        form="{{ product_form_id }}"
-                      >
-                      <button class="quantity__button" name="plus" type="button">
-                        <span class="visually-hidden">
-                          {{- 'products.product.quantity.increase' | t: product: product.title | escape -}}
-                        </span>
-                        <span class="svg-wrapper">
-                          {{- 'icon-plus.svg' | inline_asset_content -}}
-                        </span>
-                      </button>
-                    </quantity-input>
-                    {%- liquid
-                      assign volume_pricing_array = product.selected_or_first_available_variant.quantity_price_breaks | sort: 'quantity' | reverse
-                      assign current_qty_for_volume_pricing = cart_qty | plus: product.selected_or_first_available_variant.quantity_rule.min
-                      if cart_qty > 0
-                        assign current_qty_for_volume_pricing = cart_qty | plus: product.selected_or_first_available_variant.quantity_rule.increment
-                      endif
-                    -%}
-                    {%- if product.quantity_price_breaks_configured? -%}
-                      <price-per-item
-                        id="Price-Per-Item-{{ section.id }}"
-                        data-section-id="{{ section.id }}"
-                        data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-                      >
-                        {%- if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 -%}
-                          {%- assign variant_price_compare = product.selected_or_first_available_variant.compare_at_price -%}
-                          <div class="price-per-item">
-                            {%- if variant_price_compare -%}
-                              <dl class="price-per-item--current">
-                                <dt class="visually-hidden">
-                                  {{ 'products.product.price.regular_price' | t }}
-                                </dt>
-                                <dd>
-                                  <s class="variant-item__old-price">
-                                    {{ variant_price_compare | money_with_currency }}
-                                  </s>
-                                </dd>
-                              </dl>
-                            {%- endif -%}
-                            {%- if current_qty_for_volume_pricing < volume_pricing_array.last.minimum_quantity -%}
-                              {%- assign variant_price = product.selected_or_first_available_variant.price
-                                | money_with_currency
-                              -%}
-                              <span class="price-per-item--current">
-                                {{- 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price -}}
-                              </span>
-                            {%- else -%}
-                              {%- for price_break in volume_pricing_array -%}
-                                {%- if current_qty_for_volume_pricing >= price_break.minimum_quantity -%}
-                                  {%- assign price_break_price = price_break.price | money_with_currency -%}
-                                  <span class="price-per-item--current">
-                                    {{-
-                                      'products.product.volume_pricing.price_at_each_html'
-                                      | t: price: price_break_price
-                                    -}}
-                                  </span>
-                                  {%- break -%}
-                                {%- endif -%}
-                              {%- endfor -%}
-                            {%- endif -%}
-                          </div>
-                        {%- else -%}
-                          {%- assign variant_price = product.selected_or_first_available_variant.price
-                            | money_with_currency
-                          -%}
-                          {%- assign variant_price_compare = product.selected_or_first_available_variant.compare_at_price -%}
-                          <div class="price-per-item">
-                            {%- if variant_price_compare -%}
-                              <dl class="price-per-item--current">
-                                <dt class="visually-hidden">
-                                  {{ 'products.product.price.regular_price' | t }}
-                                </dt>
-                                <dd>
-                                  <s class="variant-item__old-price">
-                                    {{ variant_price_compare | money_with_currency }}
-                                  </s>
-                                </dd>
-                                <dt class="visually-hidden">
-                                  {{ 'products.product.price.sale_price' | t }}
-                                </dt>
-                                <dd>
-                                  <span class="price-per-item--current">
-                                    {{-
-                                      'products.product.volume_pricing.price_at_each_html'
-                                      | t: price: variant_price
-                                    -}}
-                                  </span>
-                                </dd>
-                              </dl>
-                            {%- else -%}
-                              <span class="price-per-item--current">
-                                {{- 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price -}}
-                              </span>
-                            {%- endif -%}
-                          </div>
-                        {%- endif -%}
-                      </price-per-item>
-                    {%- endif -%}
-                  </div>
-                  <div class="quantity__rules caption" id="Quantity-Rules-{{ section.id }}">
-                    {%- if product.selected_or_first_available_variant.quantity_rule.increment > 1 -%}
-                      <span class="divider">
-                        {{-
-                          'products.product.quantity.multiples_of'
-                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.increment
-                        -}}
-                      </span>
-                    {%- endif -%}
-                    {%- if product.selected_or_first_available_variant.quantity_rule.min > 1 -%}
-                      <span class="divider">
-                        {{-
-                          'products.product.quantity.minimum_of'
-                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.min
-                        -}}
-                      </span>
-                    {%- endif -%}
-                    {%- if product.selected_or_first_available_variant.quantity_rule.max != null -%}
-                      <span class="divider">
-                        {{-
-                          'products.product.quantity.maximum_of'
-                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.max
-                        -}}
-                      </span>
-                    {%- endif -%}
-                  </div>
-                  {%- if product.quantity_price_breaks_configured? -%}
-                    <volume-pricing class="parent-display" id="Volume-{{ section.id }}">
-                      {%- if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 -%}
-                        <span class="caption-large">{{ 'products.product.volume_pricing.title' | t }}</span>
-                        <ul class="list-unstyled">
-                          <li>
-                            <span>{{ product.selected_or_first_available_variant.quantity_rule.min }}+</span>
-                            {%- assign price = product.selected_or_first_available_variant.price
-                              | money_with_currency
-                            -%}
-                            <span data-text="{{ 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price }}">
-                              {{- 'sections.quick_order_list.each' | t: money: price -}}
-                            </span>
-                          </li>
-                          {%- for price_break in product.selected_or_first_available_variant.quantity_price_breaks -%}
-                            {%- assign price_break_price = price_break.price | money_with_currency -%}
-                            <li class="{%- if forloop.index >= 3 -%}show-more-item hidden{%- endif -%}">
-                              <span>
-                                {{- price_break.minimum_quantity -}}
-                                <span aria-hidden="true">+</span></span
-                              >
-                              <span data-text="{{ 'products.product.volume_pricing.price_at_each_html' | t: price: price_break_price }}">
-                                {{- 'sections.quick_order_list.each' | t: money: price_break_price -}}
-                              </span>
-                            </li>
-                          {%- endfor -%}
-                        </ul>
-                        {%- if product.selected_or_first_available_variant.quantity_price_breaks.size >= 3 -%}
-                          <show-more-button>
-                            <button
-                              class="button-show-more link underlined-link"
-                              id="Show-More-{{ section.id }}"
-                              type="button"
-                            >
-                              <span class="label-show-more label-text"
-                                ><span aria-hidden="true">+ </span>{{ 'products.facets.show_more' | t }}
-                              </span>
-                            </button>
-                          </show-more-button>
-                        {%- endif -%}
-                      {%- endif -%}
-                    </volume-pricing>
-                  {%- endif -%}
-                </div>
               {%- when 'popup' -%}
                 <modal-opener
                   class="product-popup-modal__opener quick-add-hidden"
@@ -481,15 +255,12 @@
                 %}
 
               {%- when 'variant_picker' -%}
-                {% render 'product-variant-picker', product: product, block: block, product_form_id: product_form_id, selected_product: product.selected_or_first_available_variant %}
-              {%- when 'buy_buttons' -%}
-                {%- render 'buy-buttons',
-                  block: block,
+                {% render 'product-variant-picker',
                   product: product,
+                  block: block,
                   product_form_id: product_form_id,
-                  section_id: section.id,
-                  show_pickup_availability: true
-                -%}
+                  selected_product: product.selected_or_first_available_variant
+                %}
               {%- when 'rating' -%}
                 {%- if product.metafields.reviews.rating.value != blank -%}
                   <div class="rating-wrapper">
@@ -679,8 +450,708 @@
                 </product-recommendations>
               {%- when 'icon-with-text' -%}
                 {% render 'icon-with-text', block: block %}
+              {%- when 'optional_add' -%}
+                {% if product.metafields.custom.optional_add != blank %}
+                  <p class="form__label">{{ block.settings.optional_add_text }} :</p>
+                  {%- assign collection_handle = product.metafields.custom.optional_add -%}
+                  {%- assign collection = collections[collection_handle] -%}
+                  <div class="custom_style_slider-container">
+                    <div class="custom_style_slider-wrapper">
+                      {% for item in collection.products %}
+                        {%- comment -%} Skip the current product {%- endcomment -%}
+                        {%- if item.handle != product.handle -%}
+                          <div
+                            class="custom_style_slide optional-add-product"
+                            data-product-id="{{ item.id }}"
+                            data-variant-id="{{ item.selected_or_first_available_variant.id }}"
+                            data-price="{{ item.price }}"
+                            data-product-handle="{{ item.handle }}"
+                            style="cursor: pointer;"
+                          >
+                            <div class="custom_style_slide-content">
+                              <div class="custom_style_slide_item-media">
+                                <img
+                                  src="{{ item.featured_image | image_url: width: 300 }}"
+                                  alt="{{ item.featured_image.alt | escape }}"
+                                  loading="lazy"
+                                  width=""
+                                  height=""
+                                >
+                              </div>
+                              <div class="custom_style_item-title">{{ item.title }}</div>
+                              {% if item.price %}
+                                <div class="custom_style_item-price">
+                                  <span>+ {{ item.price | money_without_trailing_zeros }}</span>
+                                  <span class="custom_style_item-price-add-symbol">+</span>
+                                </div>
+                              {% endif %}
+
+                              {% if item.compare_at_price and item.compare_at_price > item.price %}
+                                <div class="custom_style_item-compare-price">
+                                  {{ item.compare_at_price | money_without_trailing_zeros }}
+                                </div>
+                              {% endif %}
+                            </div>
+                          </div>
+                        {%- endif -%}
+                      {% endfor %}
+                    </div>
+
+                    <!-- Navigation Buttons -->
+                    <button class="custom_style_slider-btn custom_style_prev-btn" aria-label="Previous slide">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                    <button class="custom_style_slider-btn custom_style_next-btn" aria-label="Next slide">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </button>
+                  </div>
+                {% endif %}
             {%- endcase -%}
+            {%- if block.type == 'quantity_selector' or block.type == 'buy_button' -%}
+            {%- endif -%}
           {%- endfor -%}
+          <div class="custom__product__info__form grid grid-flex">
+            {%- for block in section.blocks -%}
+              {%- if block.type == 'quantity_selector' -%}
+                <div
+                  id="Quantity-Form-{{ section.id }}"
+                  class="product-form__quantity{% if settings.inputs_shadow_vertical_offset != 0 and settings.inputs_shadow_vertical_offset < 0 %} product-form__quantity-top{% endif %}"
+                  {{ block.shopify_attributes }}
+                >
+                  {% comment %} TODO: enable theme-check once `item_count_for_variant` is accepted as valid filter {% endcomment %}
+                  {% # theme-check-disable %}
+                  {%- assign cart_qty = cart
+                    | item_count_for_variant: product.selected_or_first_available_variant.id
+                  -%}
+                  {% # theme-check-enable %}
+                  <span class="visually-hidden" id="quantity-label-{{ section.id }}">
+                    {%- if cart_qty > 0 -%}
+                      {{- 'products.product.quantity.in_cart_aria_label' | t: quantity: cart_qty -}}
+                    {%- else -%}
+                      {{- 'products.product.quantity.label' | t -}}
+                    {%- endif -%}
+                  </span>
+                  <label
+                    class="custom_quantity__label quantity__label form__label"
+                    for="Quantity-{{ section.id }}"
+                    aria-labelledby="quantity-label-{{ section.id }}"
+                  >
+                    <span aria-hidden="true">{{ 'products.product.quantity.label' | t }}</span>
+                    <span class="quantity__rules-cart{% if cart_qty == 0 %} hidden{% endif %}" aria-hidden="true">
+                      {%- render 'loading-spinner' -%}
+                      <span
+                        >(
+                        {{- 'products.product.quantity.in_cart_html' | t: quantity: cart_qty -}}
+                        )</span
+                      >
+                    </span>
+                  </label>
+                  <div class="price-per-item__container">
+                    <quantity-input
+                      class="quantity custom__quantity__form"
+                      data-url="{{ product.url }}"
+                      data-section="{{ section.id }}"
+                    >
+                      <button class="quantity__button custom__quantity__low__button" name="minus" type="button">
+                        <span class="visually-hidden">
+                          {{- 'products.product.quantity.decrease' | t: product: product.title | escape -}}
+                        </span>
+                        <span class="svg-wrapper">
+                          <svg
+                            width="9px"
+                            height="9px"
+                            viewBox="0 0 8 8"
+                            version="1.1"
+                            xmlns="http://www.w3.org/2000/svg"
+                            xmlns:xlink="http://www.w3.org/1999/xlink"
+                          >
+                            <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                <g transform="translate(-886.000000, -1168.000000)">
+                                    <g transform="translate(826.000000, 267.000000)">
+                                        <g transform="translate(4.000000, 820.000000)">
+                                            <g transform="translate(0.000000, 25.000000)">
+                                                <g transform="translate(56.000000, 56.000000)" fill="#252525" fill-rule="nonzero">
+                                                    <g transform="translate(0.000000, 1.750000)">
+                                                        <path d="M7.42100064,0.101535582 C7.29944817,0.227615344 7.1770457,0.354576783 7.05549323,0.480656544 C6.76393733,0.783071637 6.47238142,1.08548673 6.18082552,1.38790182 C5.82806838,1.75379764 5.47616125,2.11881177 5.1234041,2.48470758 C4.81909794,2.80034783 4.51394176,3.11686975 4.2096356,3.43250999 C4.0617326,3.58592173 3.91042954,3.73668844 3.7650766,3.89362688 C3.76337656,3.89539023 3.76082651,3.89803526 3.75912647,3.89979862 C3.91977973,3.89979862 4.07958296,3.89979862 4.24023622,3.89979862 C4.11868376,3.77371885 3.99628128,3.64675742 3.87472882,3.52067765 C3.58317291,3.21826256 3.29161701,2.91584747 3.0000611,2.61343238 C2.64730396,2.24753656 2.29539683,1.88252243 1.94263969,1.51662662 C1.63833352,1.20098637 1.33317734,0.884464453 1.02887118,0.56882421 C0.880968185,0.415412472 0.734765224,0.259355704 0.584312177,0.107707319 C0.582612142,0.105943966 0.580062091,0.103298936 0.578362056,0.101535582 C0.452559509,-0.0289525627 0.221354826,-0.0386510059 0.0972523128,0.101535582 C-0.0277002178,0.242603847 -0.0370504072,0.461259658 0.0972523128,0.60056457 C0.218804775,0.726644331 0.341207253,0.85360577 0.462759715,0.979685532 C0.75431562,1.28210062 1.04587152,1.58451572 1.33742743,1.88693081 C1.69018457,2.25282662 2.0420917,2.61784076 2.39484884,2.98373657 C2.69915501,3.29937681 3.00431119,3.61589873 3.30861735,3.93153898 C3.45652035,4.08495071 3.60272331,4.24100748 3.75317635,4.39265587 C3.75487639,4.39441922 3.75742644,4.39706425 3.75912647,4.3988276 C3.88917911,4.53372413 4.11018358,4.53372413 4.24023622,4.3988276 C4.36178868,4.27274784 4.48419116,4.1457864 4.60574362,4.01970664 C4.89729953,3.71729155 5.18885543,3.41487646 5.48041133,3.11246136 C5.83316848,2.74656555 6.18507561,2.38155141 6.53783275,2.0156556 C6.84213891,1.70001536 7.14729509,1.38349344 7.45160126,1.0678532 C7.59950425,0.914441459 7.7499573,0.762793074 7.89616026,0.606736306 C7.89786029,0.604972953 7.90041035,0.602327923 7.90211038,0.60056457 C8.02791293,0.470076425 8.03726312,0.230260374 7.90211038,0.101535582 C7.76610763,-0.0280708861 7.55530336,-0.0377693293 7.42100064,0.101535582 L7.42100064,0.101535582 Z"></path>
+                                                    </g>
+                                                </g>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </g>
+                          </svg>
+                        </span>
+                      </button>
+                      <input
+                        class="quantity__input"
+                        type="number"
+                        name="quantity"
+                        id="Quantity-{{ section.id }}"
+                        data-cart-quantity="{{ cart_qty }}"
+                        data-min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
+                        min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
+                        {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
+                          data-max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
+                          max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
+                        {% endif %}
+                        step="{{ product.selected_or_first_available_variant.quantity_rule.increment }}"
+                        value="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
+                        form="{{ product_form_id }}"
+                      >
+                      <button class="quantity__button custom__quantity__rise__button" name="plus" type="button">
+                        <span class="visually-hidden">
+                          {{- 'products.product.quantity.increase' | t: product: product.title | escape -}}
+                        </span>
+                        <span class="svg-wrapper">
+                          <svg
+                            width="9px"
+                            height="9px"
+                            viewBox="0 0 8 8"
+                            version="1.1"
+                            xmlns="http://www.w3.org/2000/svg"
+                            xmlns:xlink="http://www.w3.org/1999/xlink"
+                          >
+                            <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                <g transform="translate(-886.000000, -1152.000000)">
+                                    <g transform="translate(826.000000, 267.000000)">
+                                        <g transform="translate(4.000000, 820.000000)">
+                                            <g transform="translate(0.000000, 25.000000)">
+                                                <g transform="translate(56.000000, 40.000000)" fill="#252525" fill-rule="nonzero">
+                                                    <g transform="translate(4.000000, 4.000000) rotate(-180.000000) translate(-4.000000, -4.000000) translate(0.000000, 1.750000)">
+                                                        <path d="M7.42100064,0.101535582 C7.29944817,0.227615344 7.1770457,0.354576783 7.05549323,0.480656544 C6.76393733,0.783071637 6.47238142,1.08548673 6.18082552,1.38790182 C5.82806838,1.75379764 5.47616125,2.11881177 5.1234041,2.48470758 C4.81909794,2.80034783 4.51394176,3.11686975 4.2096356,3.43250999 C4.0617326,3.58592173 3.91042954,3.73668844 3.7650766,3.89362688 C3.76337656,3.89539023 3.76082651,3.89803526 3.75912647,3.89979862 C3.91977973,3.89979862 4.07958296,3.89979862 4.24023622,3.89979862 C4.11868376,3.77371885 3.99628128,3.64675742 3.87472882,3.52067765 C3.58317291,3.21826256 3.29161701,2.91584747 3.0000611,2.61343238 C2.64730396,2.24753656 2.29539683,1.88252243 1.94263969,1.51662662 C1.63833352,1.20098637 1.33317734,0.884464453 1.02887118,0.56882421 C0.880968185,0.415412472 0.734765224,0.259355704 0.584312177,0.107707319 C0.582612142,0.105943966 0.580062091,0.103298936 0.578362056,0.101535582 C0.452559509,-0.0289525627 0.221354826,-0.0386510059 0.0972523128,0.101535582 C-0.0277002178,0.242603847 -0.0370504072,0.461259658 0.0972523128,0.60056457 C0.218804775,0.726644331 0.341207253,0.85360577 0.462759715,0.979685532 C0.75431562,1.28210062 1.04587152,1.58451572 1.33742743,1.88693081 C1.69018457,2.25282662 2.0420917,2.61784076 2.39484884,2.98373657 C2.69915501,3.29937681 3.00431119,3.61589873 3.30861735,3.93153898 C3.45652035,4.08495071 3.60272331,4.24100748 3.75317635,4.39265587 C3.75487639,4.39441922 3.75742644,4.39706425 3.75912647,4.3988276 C3.88917911,4.53372413 4.11018358,4.53372413 4.24023622,4.3988276 C4.36178868,4.27274784 4.48419116,4.1457864 4.60574362,4.01970664 C4.89729953,3.71729155 5.18885543,3.41487646 5.48041133,3.11246136 C5.83316848,2.74656555 6.18507561,2.38155141 6.53783275,2.0156556 C6.84213891,1.70001536 7.14729509,1.38349344 7.45160126,1.0678532 C7.59950425,0.914441459 7.7499573,0.762793074 7.89616026,0.606736306 C7.89786029,0.604972953 7.90041035,0.602327923 7.90211038,0.60056457 C8.02791293,0.470076425 8.03726312,0.230260374 7.90211038,0.101535582 C7.76610763,-0.0280708861 7.55530336,-0.0377693293 7.42100064,0.101535582 L7.42100064,0.101535582 Z"></path>
+                                                    </g>
+                                                </g>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </g>
+                          </svg>
+                        </span>
+                      </button>
+                    </quantity-input>
+                    {%- liquid
+                      assign volume_pricing_array = product.selected_or_first_available_variant.quantity_price_breaks | sort: 'quantity' | reverse
+                      assign current_qty_for_volume_pricing = cart_qty | plus: product.selected_or_first_available_variant.quantity_rule.min
+                      if cart_qty > 0
+                        assign current_qty_for_volume_pricing = cart_qty | plus: product.selected_or_first_available_variant.quantity_rule.increment
+                      endif
+                    -%}
+                    {%- if product.quantity_price_breaks_configured? -%}
+                      <price-per-item
+                        id="Price-Per-Item-{{ section.id }}"
+                        data-section-id="{{ section.id }}"
+                        data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+                      >
+                        {%- if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 -%}
+                          {%- assign variant_price_compare = product.selected_or_first_available_variant.compare_at_price -%}
+                          <div class="price-per-item">
+                            {%- if variant_price_compare -%}
+                              <dl class="price-per-item--current">
+                                <dt class="visually-hidden">
+                                  {{ 'products.product.price.regular_price' | t }}
+                                </dt>
+                                <dd>
+                                  <s class="variant-item__old-price">
+                                    {{ variant_price_compare | money_with_currency }}
+                                  </s>
+                                </dd>
+                              </dl>
+                            {%- endif -%}
+                            {%- if current_qty_for_volume_pricing < volume_pricing_array.last.minimum_quantity -%}
+                              {%- assign variant_price = product.selected_or_first_available_variant.price
+                                | money_with_currency
+                              -%}
+                              <span class="price-per-item--current">
+                                {{- 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price -}}
+                              </span>
+                            {%- else -%}
+                              {%- for price_break in volume_pricing_array -%}
+                                {%- if current_qty_for_volume_pricing >= price_break.minimum_quantity -%}
+                                  {%- assign price_break_price = price_break.price | money_with_currency -%}
+                                  <span class="price-per-item--current">
+                                    {{-
+                                      'products.product.volume_pricing.price_at_each_html'
+                                      | t: price: price_break_price
+                                    -}}
+                                  </span>
+                                  {%- break -%}
+                                {%- endif -%}
+                              {%- endfor -%}
+                            {%- endif -%}
+                          </div>
+                        {%- else -%}
+                          {%- assign variant_price = product.selected_or_first_available_variant.price
+                            | money_with_currency
+                          -%}
+                          {%- assign variant_price_compare = product.selected_or_first_available_variant.compare_at_price -%}
+                          <div class="price-per-item">
+                            {%- if variant_price_compare -%}
+                              <dl class="price-per-item--current">
+                                <dt class="visually-hidden">
+                                  {{ 'products.product.price.regular_price' | t }}
+                                </dt>
+                                <dd>
+                                  <s class="variant-item__old-price">
+                                    {{ variant_price_compare | money_with_currency }}
+                                  </s>
+                                </dd>
+                                <dt class="visually-hidden">
+                                  {{ 'products.product.price.sale_price' | t }}
+                                </dt>
+                                <dd>
+                                  <span class="price-per-item--current">
+                                    {{-
+                                      'products.product.volume_pricing.price_at_each_html'
+                                      | t: price: variant_price
+                                    -}}
+                                  </span>
+                                </dd>
+                              </dl>
+                            {%- else -%}
+                              <span class="price-per-item--current">
+                                {{- 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price -}}
+                              </span>
+                            {%- endif -%}
+                          </div>
+                        {%- endif -%}
+                      </price-per-item>
+                    {%- endif -%}
+                  </div>
+                  <div class="quantity__rules caption" id="Quantity-Rules-{{ section.id }}">
+                    {%- if product.selected_or_first_available_variant.quantity_rule.increment > 1 -%}
+                      <span class="divider">
+                        {{-
+                          'products.product.quantity.multiples_of'
+                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.increment
+                        -}}
+                      </span>
+                    {%- endif -%}
+                    {%- if product.selected_or_first_available_variant.quantity_rule.min > 1 -%}
+                      <span class="divider">
+                        {{-
+                          'products.product.quantity.minimum_of'
+                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.min
+                        -}}
+                      </span>
+                    {%- endif -%}
+                    {%- if product.selected_or_first_available_variant.quantity_rule.max != null -%}
+                      <span class="divider">
+                        {{-
+                          'products.product.quantity.maximum_of'
+                          | t: quantity: product.selected_or_first_available_variant.quantity_rule.max
+                        -}}
+                      </span>
+                    {%- endif -%}
+                  </div>
+                  {%- if product.quantity_price_breaks_configured? -%}
+                    <volume-pricing class="parent-display" id="Volume-{{ section.id }}">
+                      {%- if product.selected_or_first_available_variant.quantity_price_breaks.size > 0 -%}
+                        <span class="caption-large">{{ 'products.product.volume_pricing.title' | t }}</span>
+                        <ul class="list-unstyled">
+                          <li>
+                            <span>{{ product.selected_or_first_available_variant.quantity_rule.min }}+</span>
+                            {%- assign price = product.selected_or_first_available_variant.price
+                              | money_with_currency
+                            -%}
+                            <span data-text="{{ 'products.product.volume_pricing.price_at_each_html' | t: price: variant_price }}">
+                              {{- 'sections.quick_order_list.each' | t: money: price -}}
+                            </span>
+                          </li>
+                          {%- for price_break in product.selected_or_first_available_variant.quantity_price_breaks -%}
+                            {%- assign price_break_price = price_break.price | money_with_currency -%}
+                            <li class="{%- if forloop.index >= 3 -%}show-more-item hidden{%- endif -%}">
+                              <span>
+                                {{- price_break.minimum_quantity -}}
+                                <span aria-hidden="true">+</span></span
+                              >
+                              <span data-text="{{ 'products.product.volume_pricing.price_at_each_html' | t: price: price_break_price }}">
+                                {{- 'sections.quick_order_list.each' | t: money: price_break_price -}}
+                              </span>
+                            </li>
+                          {%- endfor -%}
+                        </ul>
+                        {%- if product.selected_or_first_available_variant.quantity_price_breaks.size >= 3 -%}
+                          <show-more-button>
+                            <button
+                              class="button-show-more link underlined-link"
+                              id="Show-More-{{ section.id }}"
+                              type="button"
+                            >
+                              <span class="label-show-more label-text"
+                                ><span aria-hidden="true">+ </span>{{ 'products.facets.show_more' | t }}
+                              </span>
+                            </button>
+                          </show-more-button>
+                        {%- endif -%}
+                      {%- endif -%}
+                    </volume-pricing>
+                  {%- endif -%}
+                </div>
+              {% endif %}
+              {%- if block.type == 'buy_buttons' -%}
+                <div
+                  id="optional-add-total-price"
+                  class="optional-add-total-price"
+                  style="display: none; margin-bottom: 1rem; font-size: 1.1rem; font-weight: 600;"
+                >
+                  <span>Total: </span>
+                  <span id="optional-add-total-price-value"></span>
+                </div>
+                {%- render 'buy-buttons',
+                  block: block,
+                  product: product,
+                  product_form_id: product_form_id,
+                  section_id: section.id,
+                  show_pickup_availability: true
+                -%}
+              {%- endif -%}
+              {%- if block.type == 'optional_add' -%}
+                <script>
+                  document.addEventListener('DOMContentLoaded', function () {
+                    const sliderContainer = document.querySelector('.custom_style_slider-container');
+                    if (!sliderContainer) return;
+
+                    const wrapper = sliderContainer.querySelector('.custom_style_slider-wrapper');
+                    const slides = sliderContainer.querySelectorAll('.custom_style_slide');
+                    const prevBtn = sliderContainer.querySelector('.custom_style_prev-btn');
+                    const nextBtn = sliderContainer.querySelector('.custom_style_next-btn');
+
+                    if (!slides.length) return;
+
+                    let currentSlide = 0;
+                    const slidesPerView = window.innerWidth <= 768 ? 1 : 2;
+                    const totalSlides = slides.length;
+                    const gap = 30;
+
+                    const selectedProducts = new Set();
+                    const productForm = document.querySelector('#{{ product_form_id }}');
+                    const productFormElement = productForm ? productForm.closest('product-form') : null;
+                    const variantIdInput = productForm ? productForm.querySelector('input[name="id"]') : null;
+                    const totalPriceElement = document.getElementById('optional-add-total-price');
+                    const totalPriceValueElement = document.getElementById('optional-add-total-price-value');
+
+                    function calculateSlideWidth() {
+                      const containerWidth = sliderContainer.offsetWidth;
+                      if (window.innerWidth <= 768) {
+                        return containerWidth - gap + gap;
+                      }
+                      return containerWidth / 2 - gap / 2;
+                    }
+
+                    function updateSlider() {
+                      const slideWidth = calculateSlideWidth();
+                      const translateX = -currentSlide * (slideWidth + gap);
+                      wrapper.style.transform = `translateX(${translateX}px)`;
+
+                      prevBtn.disabled = currentSlide === 0;
+                      nextBtn.disabled = currentSlide >= totalSlides - slidesPerView;
+                    }
+
+                    function nextSlide() {
+                      if (currentSlide < totalSlides - slidesPerView) {
+                        currentSlide++;
+                        updateSlider();
+                      }
+                    }
+
+                    function prevSlide() {
+                      if (currentSlide > 0) {
+                        currentSlide--;
+                        updateSlider();
+                      }
+                    }
+
+                    function getCurrentVariantPrice() {
+                      if (!variantIdInput) return 0;
+                      const priceElement = document.getElementById('price-{{ section.id }}');
+                      if (priceElement) {
+                        const priceItem = priceElement.querySelector('.price-item--regular, .price__regular .price-item--regular, .price-item');
+                        if (priceItem) {
+                          const priceText = priceItem.textContent.trim();
+                          const priceMatch = priceText.match(/[\d,]+\.?\d*/);
+                          if (priceMatch) {
+                            return parseFloat(priceMatch[0].replace(/,/g, '')) * 100; // Convert to cents
+                          }
+                        }
+                        const priceText = priceElement.textContent.trim();
+                        const priceMatch = priceText.match(/[\d,]+\.?\d*/);
+                        if (priceMatch) {
+                          return parseFloat(priceMatch[0].replace(/,/g, '')) * 100; // Convert to cents
+                        }
+                      }
+                      return {{ product.selected_or_first_available_variant.price }};
+                    }
+
+                    function updateTotalPrice() {
+                      let totalPrice = getCurrentVariantPrice();
+                      
+                      selectedProducts.forEach(variantId => {
+                        const slide = document.querySelector(`[data-variant-id="${variantId}"]`);
+                        if (slide) {
+                          const price = parseInt(slide.dataset.price);
+                          totalPrice += price;
+                        }
+                      });
+                      if (totalPriceElement) {
+                        totalPriceElement.style.display = 'block';
+                      }
+                      if (selectedProducts.size > 0 || totalPrice !== getCurrentVariantPrice()) {
+                        if (totalPriceValueElement) {
+                          const formattedPrice = (totalPrice / 100).toFixed(2);
+                          totalPriceValueElement.textContent = '$' + formattedPrice;
+                        }
+                      } else {
+                        if (totalPriceElement) {
+                          totalPriceElement.style.display = 'none';
+                        }
+                      }
+                    }
+
+                    function toggleProductSelection(slide) {
+                      const variantId = slide.dataset.variantId;
+                      const symbolElement = slide.querySelector('.custom_style_item-price-add-symbol');
+                      
+                      if (selectedProducts.has(variantId)) {
+                        selectedProducts.delete(variantId);
+                        slide.classList.remove('selected');
+                        if (symbolElement) {
+                          symbolElement.textContent = '+';
+                          symbolElement.style.background = 'transparent';
+                        }
+                      } else {
+                        selectedProducts.add(variantId);
+                        slide.classList.add('selected');
+                        if (symbolElement) {
+                          symbolElement.textContent = '✓';
+                          symbolElement.style.background = '#6d5e68';
+                          symbolElement.style.color = '#fff';
+                          symbolElement.style.borderRadius = '50%';
+                          symbolElement.style.width = '24px';
+                          symbolElement.style.height = '24px';
+                          symbolElement.style.display = 'flex';
+                          symbolElement.style.alignItems = 'center';
+                          symbolElement.style.justifyContent = 'center';
+                        }
+                      }
+                      
+                      updateTotalPrice();
+                    }
+
+                    slides.forEach(slide => {
+                      if (slide.classList.contains('optional-add-product')) {
+                        slide.addEventListener('click', function(e) {
+                          if (e.target.closest('.custom_style_slider-btn')) return;
+                          toggleProductSelection(slide);
+                        });
+                      }
+                    });
+
+                    if (window.PUB_SUB_EVENTS && window.subscribe) {
+                      window.subscribe(PUB_SUB_EVENTS.variantChange, function(event) {
+                        setTimeout(updateTotalPrice, 100);
+                      });
+                    }
+
+                    if (productFormElement && productForm) {
+                      const originalSubmitHandler = productFormElement.onSubmitHandler;
+                      
+                      productFormElement.onSubmitHandler = function(evt) {
+                        evt.preventDefault();
+                        
+                        if (selectedProducts.size === 0) {
+                          if (originalSubmitHandler) {
+                            originalSubmitHandler.call(this, evt);
+                          }
+                          return;
+                        }
+
+                        const submitButton = this.querySelector('[type="submit"]');
+                        if (submitButton) {
+                          submitButton.setAttribute('aria-disabled', true);
+                          submitButton.classList.add('loading');
+                          const spinner = submitButton.querySelector('.loading__spinner');
+                          if (spinner) spinner.classList.remove('hidden');
+                        }
+
+                        const config = fetchConfig('javascript');
+                        config.headers['X-Requested-With'] = 'XMLHttpRequest';
+                        delete config.headers['Content-Type'];
+
+                        const formData = new FormData(productForm);
+                        const quantity = formData.get('quantity') || 1;
+                        const parentVariantId = formData.get('id');
+
+                        if (this.cart) {
+                          formData.append(
+                            'sections',
+                            this.cart.getSectionsToRender().map((section) => section.id)
+                          );
+                          formData.append('sections_url', window.location.pathname);
+                          this.cart.setActiveElement(document.activeElement);
+                        }
+                        config.body = formData;
+
+                        fetch(`${routes.cart_add_url}`, config)
+                          .then((response) => response.json())
+                          .then((response) => {
+                            if (response.status) {
+                              this.handleErrorMessage(response.description);
+                              if (submitButton) {
+                                submitButton.removeAttribute('aria-disabled');
+                                submitButton.classList.remove('loading');
+                                const spinner = submitButton.querySelector('.loading__spinner');
+                                if (spinner) spinner.classList.add('hidden');
+                              }
+                              return;
+                            }
+
+                            let parentItemKey = null;
+                            if (response.items && response.items.length > 0) {
+                              const parentItem = response.items.find(item => 
+                                item.variant_id && item.variant_id.toString() === parentVariantId.toString()
+                              );
+                              if (parentItem) {
+                                parentItemKey = parentItem.key;
+                              } else {
+                                parentItemKey = response.items[response.items.length - 1].key;
+                              }
+                            }
+
+                            const childPromises = Array.from(selectedProducts).map((variantId) => {
+                              const childFormData = new FormData();
+                              childFormData.append('id', variantId);
+                              childFormData.append('quantity', quantity);
+                              
+                              if (parentItemKey) {
+                                childFormData.append('properties[_parent]', parentItemKey);
+                              }
+
+                              const childConfig = fetchConfig('javascript');
+                              childConfig.headers['X-Requested-With'] = 'XMLHttpRequest';
+                              delete childConfig.headers['Content-Type'];
+                              childConfig.body = childFormData;
+
+                              if (this.cart) {
+                                childFormData.append(
+                                  'sections',
+                                  this.cart.getSectionsToRender().map((section) => section.id)
+                                );
+                                childFormData.append('sections_url', window.location.pathname);
+                              }
+
+                              return fetch(`${routes.cart_add_url}`, childConfig)
+                                .then((response) => response.json());
+                            });
+
+                            return Promise.all(childPromises).then((childResponses) => {
+                              const finalResponse = childResponses[childResponses.length - 1] || response;
+                              
+                              if (this.cart) {
+                                publish(PUB_SUB_EVENTS.cartUpdate, {
+                                  source: 'product-form',
+                                  productVariantId: parentVariantId,
+                                  cartData: finalResponse,
+                                });
+                                this.cart.renderContents(finalResponse);
+                              }
+                              
+                              selectedProducts.clear();
+                              slides.forEach(slide => {
+                                slide.classList.remove('selected');
+                                const symbolElement = slide.querySelector('.custom_style_item-price-add-symbol');
+                                if (symbolElement) {
+                                  symbolElement.textContent = '+';
+                                  symbolElement.style.background = 'transparent';
+                                  symbolElement.style.color = '';
+                                  symbolElement.style.borderRadius = '';
+                                  symbolElement.style.width = '';
+                                  symbolElement.style.height = '';
+                                  symbolElement.style.display = '';
+                                  symbolElement.style.alignItems = '';
+                                  symbolElement.style.justifyContent = '';
+                                }
+                              });
+                              updateTotalPrice();
+                            });
+                          })
+                          .catch((e) => {
+                            console.error(e);
+                            this.handleErrorMessage('An error occurred while adding to cart.');
+                          })
+                          .finally(() => {
+                            if (submitButton) {
+                              submitButton.classList.remove('loading');
+                              if (this.cart && this.cart.classList.contains('is-empty')) {
+                                this.cart.classList.remove('is-empty');
+                              }
+                              submitButton.removeAttribute('aria-disabled');
+                              const spinner = submitButton.querySelector('.loading__spinner');
+                              if (spinner) spinner.classList.add('hidden');
+                            }
+                          });
+                      };
+                    }
+
+                    // Event listeners
+                    prevBtn.addEventListener('click', prevSlide);
+                    nextBtn.addEventListener('click', nextSlide);
+
+                    // Handle window resize
+                    let resizeTimer;
+                    window.addEventListener('resize', function () {
+                      clearTimeout(resizeTimer);
+                      resizeTimer = setTimeout(function () {
+                        const newSlidesPerView = window.innerWidth <= 768 ? 1 : 2;
+                        if (newSlidesPerView !== slidesPerView) {
+                          currentSlide = 0;
+                        }
+                        updateSlider();
+                      }, 250);
+                    });
+
+                    // Initialize slider
+                    updateSlider();
+
+                    // Add touch/swipe support for mobile
+                    let touchStartX = 0;
+                    let touchEndX = 0;
+
+                    wrapper.addEventListener('touchstart', function (e) {
+                      touchStartX = e.changedTouches[0].screenX;
+                    });
+
+                    wrapper.addEventListener('touchend', function (e) {
+                      touchEndX = e.changedTouches[0].screenX;
+                      handleSwipe();
+                    });
+
+                    function handleSwipe() {
+                      const swipeThreshold = 50;
+
+                      if (touchStartX - touchEndX > swipeThreshold) {
+                        // Swipe left - next slide
+                        nextSlide();
+                      }
+
+                      if (touchEndX - touchStartX > swipeThreshold) {
+                        // Swipe right - previous slide
+                        prevSlide();
+                      }
+                    }
+
+                    // Initialize total price
+                    updateTotalPrice();
+                  });
+                </script>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
           <a href="{{ product.url }}" class="link product__view-details animate-arrow">
             {{ 'products.product.view_full_details' | t }}
             {{- 'icon-arrow.svg' | inline_asset_content -}}
@@ -793,6 +1264,18 @@
       "type": "price",
       "name": "t:sections.main-product.blocks.price.name",
       "limit": 1
+    },
+    {
+      "type": "additional_text",
+      "name": "Additional text",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "richtext",
+          "id": "additional_text",
+          "label": "Additional Text"
+        }
+      ]
     },
     {
       "type": "sku",
@@ -909,6 +1392,19 @@
             }
           ],
           "default": "circle"
+        }
+      ]
+    },
+    {
+      "type": "optional_add",
+      "name": "optional add",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "optional_add_text",
+          "label": "Optional Add Text",
+          "default": "optional add - ons"
         }
       ]
     },
@@ -2247,11 +2743,6 @@
     {
       "type": "header",
       "content": "t:sections.all.padding.section_padding_heading"
-    },
-    {
-      "type": "richtext",
-      "id": "additional_text",
-      "label": "Additional text"
     },
     {
       "type": "range",
